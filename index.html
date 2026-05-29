@@ -1,0 +1,2039 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TMD Creative — Project Estimator</title>
+<style>
+  :root[data-theme="dark"] {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3248;
+    --text: #e8eaf0;
+    --text-muted: #7c829a;
+    --accent: #00919e;
+    --accent-dim: #006f79;
+    --accent-glow: rgba(0,145,158,0.15);
+    --simple: #22c55e;
+    --simple-bg: rgba(34,197,94,0.12);
+    --standard: #3b82f6;
+    --standard-bg: rgba(59,130,246,0.12);
+    --premium: #a855f7;
+    --premium-bg: rgba(168,85,247,0.12);
+    --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+  :root[data-theme="light"] {
+    --bg: #f0f2f7;
+    --surface: #ffffff;
+    --surface2: #f5f7fb;
+    --border: #dde1ee;
+    --text: #1a1d27;
+    --text-muted: #6b7280;
+    --accent: #00919e;
+    --accent-dim: #006f79;
+    --accent-glow: rgba(0,145,158,0.10);
+    --simple: #16a34a;
+    --simple-bg: rgba(22,163,74,0.10);
+    --standard: #2563eb;
+    --standard-bg: rgba(37,99,235,0.10);
+    --premium: #9333ea;
+    --premium-bg: rgba(147,51,234,0.10);
+    --shadow: 0 4px 24px rgba(0,0,0,0.08);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  /* ── Layout ── */
+  .app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 28px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .app-header h1 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--accent);
+  }
+  .app-header span {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-left: 10px;
+    font-weight: 400;
+  }
+
+  .theme-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .theme-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .header-controls { display: flex; align-items: center; gap: 8px; }
+
+  /* Manual mobile-view override — mirrors what the 800px media query does */
+  body.mobile-view .layout { grid-template-columns: 1fr; }
+  body.mobile-view .sidebar { display: none; }
+  body.mobile-view .mobile-total { display: flex; }
+  body.mobile-view .main-col { padding: 20px 18px 90px; }
+  body.mobile-view .app-header { padding: 14px 18px; }
+  body.mobile-view .postprod-grid { grid-template-columns: 1fr 1fr; }
+  /* Keep auto media-query working too — already defined below */
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 0;
+    max-width: 1200px;
+    margin: 0 auto;
+    align-items: start;
+  }
+
+  .main-col {
+    padding: 32px 28px;
+    min-height: calc(100vh - 60px);
+  }
+
+  .sidebar {
+    padding: 32px 24px;
+    position: sticky;
+    top: 61px;
+    max-height: calc(100vh - 61px);
+    overflow-y: auto;
+    border-left: 1px solid var(--border);
+  }
+
+  /* ── Sections ── */
+  .section {
+    margin-bottom: 40px;
+  }
+  .section-title {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 14px;
+  }
+  .section-label {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 16px;
+    color: var(--text);
+  }
+
+  /* ── Single-select cards ── */
+  .cards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    user-select: none;
+  }
+  .card:hover { border-color: var(--accent); background: var(--accent-glow); }
+  .card.selected {
+    border-color: var(--accent);
+    background: var(--accent-glow);
+  }
+  .card.selected .card-check { opacity: 1; }
+  .card-info { display: flex; flex-direction: column; gap: 3px; }
+  .card-name { font-size: 0.95rem; font-weight: 500; }
+  .card-sub { font-size: 0.78rem; color: var(--text-muted); }
+  .card-right { display: flex; align-items: center; gap: 12px; }
+  .card-price { font-size: 0.95rem; font-weight: 600; color: var(--accent); white-space: nowrap; }
+  .card-check {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0;
+    transition: opacity 0.15s;
+    flex-shrink: 0;
+  }
+  .card-check svg { width: 10px; height: 10px; }
+
+  /* ── Toggle chips (add-ons) ── */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    display: flex; align-items: center; gap: 8px;
+    padding: 9px 16px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 100px;
+    cursor: pointer;
+    font-size: 0.88rem;
+    font-weight: 500;
+    transition: border-color 0.15s, background 0.15s;
+    user-select: none;
+  }
+  .chip:hover { border-color: var(--accent); }
+  .chip.selected {
+    border-color: var(--accent);
+    background: var(--accent-glow);
+    color: var(--accent);
+  }
+  .chip-price { color: var(--text-muted); font-size: 0.8rem; font-weight: 400; }
+  .chip.selected .chip-price { color: var(--accent); opacity: 0.7; }
+
+  /* ── Post-production grid ── */
+  .tier-filter {
+    display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap;
+  }
+  .tier-btn {
+    padding: 6px 14px;
+    border-radius: 100px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.03em;
+  }
+  .tier-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .tier-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .tier-btn[data-tier="simple"].active { background: var(--simple); border-color: var(--simple); }
+  .tier-btn[data-tier="standard"].active { background: var(--standard); border-color: var(--standard); }
+  .tier-btn[data-tier="premium"].active { background: var(--premium); border-color: var(--premium); }
+
+  .postprod-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 8px;
+  }
+  .pp-group-label {
+    grid-column: 1 / -1;
+    font-size: 0.68rem; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--text-muted);
+    padding: 12px 2px 4px;
+    border-top: 1px solid var(--border);
+    margin-top: 4px;
+  }
+  .pp-group-label:first-child { border-top: none; padding-top: 0; margin-top: 0; }
+  .pp-item {
+    display: flex; flex-direction: column; gap: 6px;
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    user-select: none;
+    position: relative;
+  }
+  .pp-item:hover { border-color: var(--accent); background: var(--accent-glow); }
+  .pp-item.selected { border-color: var(--accent); background: var(--accent-glow); }
+  .pp-item.hidden { display: none; }
+  .pp-item-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .pp-item-name { font-size: 0.875rem; font-weight: 500; line-height: 1.35; }
+  .pp-item-sub { font-size: 0.75rem; color: var(--text-muted); line-height: 1.4; margin-top: 3px; }
+  .pp-item-check {
+    width: 16px; height: 16px; border-radius: 4px;
+    background: var(--accent); flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; transition: opacity 0.15s; margin-top: 1px;
+  }
+  .pp-item-check svg { width: 9px; height: 9px; }
+  .pp-item.selected .pp-item-check { opacity: 1; }
+  .pp-item-bottom { display: flex; align-items: center; justify-content: space-between; }
+  .pp-price { font-size: 0.82rem; font-weight: 600; color: var(--accent); }
+  .pp-price.included { color: var(--text-muted); font-weight: 400; font-style: italic; }
+  .tier-badge {
+    font-size: 0.65rem; font-weight: 700; letter-spacing: 0.06em;
+    text-transform: uppercase; padding: 2px 7px; border-radius: 100px;
+  }
+  .tier-badge.simple { color: var(--simple); background: var(--simple-bg); }
+  .tier-badge.standard { color: var(--standard); background: var(--standard-bg); }
+  .tier-badge.premium { color: var(--premium); background: var(--premium-bg); }
+
+  /* ── Sidebar / Estimate ── */
+  .sidebar-title {
+    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 18px;
+  }
+  .estimate-empty {
+    color: var(--text-muted); font-size: 0.85rem;
+    text-align: center; padding: 32px 0;
+    display: none;
+  }
+  .estimate-empty.visible { display: block; }
+  .estimate-lines { display: flex; flex-direction: column; gap: 2px; margin-bottom: 16px; }
+  .estimate-line {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 10px; padding: 8px 10px; border-radius: 7px;
+    background: var(--surface2);
+    font-size: 0.82rem;
+  }
+  .estimate-line-left { display: flex; flex-direction: column; gap: 4px; }
+  .estimate-line-name { font-weight: 500; color: var(--text); line-height: 1.3; }
+  .estimate-line-price { font-weight: 600; color: var(--accent); white-space: nowrap; flex-shrink: 0; }
+  .estimate-line-price.included { color: var(--text-muted); font-style: italic; font-weight: 400; }
+
+  .divider { height: 1px; background: var(--border); margin: 16px 0; }
+
+  .total-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 10px; border-radius: 8px;
+    background: var(--accent-glow); border: 1px solid var(--accent);
+  }
+  .total-label { font-size: 0.88rem; font-weight: 700; letter-spacing: 0.04em; }
+  .total-amount { font-size: 1.25rem; font-weight: 800; color: var(--accent); }
+
+  .sidebar-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+  .btn {
+    width: 100%; padding: 11px 16px; border-radius: 8px;
+    font-size: 0.875rem; font-weight: 600; cursor: pointer;
+    border: none; transition: opacity 0.15s, transform 0.1s;
+    letter-spacing: 0.01em;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { opacity: 0.88; }
+  .btn-secondary {
+    background: var(--surface2); color: var(--text-muted);
+    border: 1.5px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--text-muted); color: var(--text); }
+
+  .copy-feedback {
+    font-size: 0.75rem; color: var(--accent);
+    text-align: center; height: 18px;
+    transition: opacity 0.3s;
+    opacity: 0;
+  }
+  .copy-feedback.show { opacity: 1; }
+
+  /* ── Mobile bottom bar ── */
+  .mobile-total {
+    display: none;
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 12px 20px;
+    z-index: 200;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.3);
+  }
+  .mobile-total-label { font-size: 0.75rem; color: var(--text-muted); font-weight: 500; }
+  .mobile-total-amount { font-size: 1.1rem; font-weight: 800; color: var(--accent); }
+  .mobile-total .btn { width: auto; padding: 10px 20px; flex-shrink: 0; }
+
+  @media (max-width: 800px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .mobile-total { display: flex; }
+    .main-col { padding-bottom: 90px; }
+    .app-header { padding: 14px 18px; }
+    .main-col { padding: 20px 18px; }
+    .postprod-grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 480px) {
+    .postprod-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ── Info icon on cards ── */
+  .info-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 1.5px solid var(--text-muted);
+    color: var(--text-muted);
+    font-size: 0.65rem; font-weight: 700; font-style: normal;
+    cursor: pointer; flex-shrink: 0;
+    transition: border-color 0.15s, color 0.15s, background 0.15s;
+    background: transparent;
+    line-height: 1;
+    margin-top: 1px;
+  }
+  .info-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-glow); }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 500;
+    align-items: center; justify-content: center;
+    padding: 20px;
+    backdrop-filter: blur(3px);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    max-width: 560px; width: 100%;
+    max-height: 85vh; overflow-y: auto;
+    box-shadow: var(--shadow);
+    animation: modal-in 0.18s ease;
+  }
+  @keyframes modal-in {
+    from { opacity: 0; transform: scale(0.96) translateY(8px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .modal-header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 12px; padding: 22px 24px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .modal-header-left { display: flex; flex-direction: column; gap: 6px; }
+  .modal-title { font-size: 1.05rem; font-weight: 700; color: var(--text); }
+  .modal-close {
+    background: none; border: none; cursor: pointer;
+    color: var(--text-muted); font-size: 1.3rem; line-height: 1;
+    padding: 2px 4px; border-radius: 4px;
+    transition: color 0.15s; flex-shrink: 0;
+  }
+  .modal-close:hover { color: var(--text); }
+  .modal-body { padding: 20px 24px 24px; display: flex; flex-direction: column; gap: 18px; }
+  .modal-tagline {
+    font-size: 0.95rem; color: var(--text); line-height: 1.6;
+    padding: 14px 16px; background: var(--accent-glow);
+    border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0;
+  }
+  .modal-section-label {
+    font-size: 0.68rem; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 7px;
+  }
+  .modal-text { font-size: 0.875rem; color: var(--text-muted); line-height: 1.65; }
+  .modal-text strong { color: var(--text); font-weight: 600; }
+  .modal-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .modal-list li {
+    font-size: 0.875rem; color: var(--text-muted); line-height: 1.5;
+    padding-left: 16px; position: relative;
+  }
+  .modal-list li::before {
+    content: '→'; position: absolute; left: 0;
+    color: var(--accent); font-size: 0.75rem; top: 1px;
+  }
+  .modal-example {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px;
+  }
+  .modal-example-title { font-size: 0.82rem; font-weight: 600; color: var(--text); margin-bottom: 10px; }
+  .modal-footer {
+    padding: 14px 24px; border-top: 1px solid var(--border);
+    display: flex; gap: 10px; justify-content: flex-end;
+  }
+  .modal-footer .btn { width: auto; }
+
+  /* ── Proposal Panel ── */
+  .proposal-panel {
+    position: fixed; inset: 0; z-index: 300;
+    display: flex; flex-direction: column;
+    background: var(--bg);
+    transform: translateX(100%);
+    transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+    overflow: hidden;
+  }
+  .proposal-panel.open { transform: translateX(0); }
+
+  .proposal-topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 15px 28px; flex-shrink: 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .proposal-topbar h2 { font-size: 1rem; font-weight: 600; color: var(--text); }
+
+  .proposal-actions-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap;
+    padding: 12px 28px; flex-shrink: 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .pab-group { display: flex; gap: 8px; align-items: center; }
+
+  .btn-sm { padding: 8px 14px; font-size: 0.82rem; width: auto; }
+  .btn-proposal {
+    background: transparent; color: var(--accent);
+    border: 1.5px solid var(--accent);
+  }
+  .btn-proposal:hover { background: var(--accent-glow); }
+
+  /* ── Proposal Form ── */
+  .proposal-form-scroll { flex: 1; overflow-y: auto; }
+  .proposal-form-inner {
+    max-width: 680px; margin: 0 auto;
+    padding: 36px 28px; display: flex; flex-direction: column; gap: 28px;
+  }
+  .pf-intro { display: flex; flex-direction: column; gap: 6px; }
+  .pf-intro h3 { font-size: 1.2rem; font-weight: 700; }
+  .pf-intro p { font-size: 0.85rem; color: var(--text-muted); }
+  .pf-group { display: flex; flex-direction: column; gap: 16px; }
+  .pf-group-title {
+    font-size: 0.67rem; font-weight: 700; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--accent);
+    padding-bottom: 10px; border-bottom: 1px solid var(--border);
+  }
+  .pf-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .pf-field { display: flex; flex-direction: column; gap: 5px; }
+  .pf-label { font-size: 0.8rem; font-weight: 600; color: var(--text); }
+  .pf-label em { font-style: normal; color: var(--text-muted); font-weight: 400; }
+  .pf-input, .pf-textarea {
+    background: var(--surface2); border: 1.5px solid var(--border);
+    border-radius: 8px; color: var(--text); font-size: 0.875rem;
+    padding: 10px 14px; width: 100%; font-family: inherit;
+    transition: border-color 0.15s;
+  }
+  .pf-input:focus, .pf-textarea:focus { outline: none; border-color: var(--accent); }
+  .pf-textarea { resize: vertical; min-height: 88px; line-height: 1.55; }
+  .pf-actions { display: flex; justify-content: flex-end; gap: 10px; padding-top: 4px; }
+
+  @media (max-width: 560px) {
+    .pf-row2 { grid-template-columns: 1fr; }
+    .proposal-form-inner { padding: 24px 18px; }
+    .proposal-topbar, .proposal-actions-bar { padding: 12px 18px; }
+  }
+
+  /* ── Proposal Document ── */
+  .proposal-preview-scroll {
+    flex: 1; overflow-y: auto;
+    background: #bfc4d4; padding: 40px 24px;
+  }
+  .proposal-doc {
+    background: #fff; color: #1c1c1e;
+    max-width: 780px; margin: 0 auto;
+    padding: 64px 72px; border-radius: 4px;
+    box-shadow: 0 2px 40px rgba(0,0,0,0.25);
+    font-family: Georgia, serif;
+    font-size: 15px; line-height: 1.75;
+  }
+  .pd-brand {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 1rem; font-weight: 800; letter-spacing: 0.03em; color: #00919e;
+    margin-bottom: 8px;
+  }
+  .pd-doc-title {
+    font-family: -apple-system, sans-serif;
+    font-size: 1.85rem; font-weight: 700; color: #1c1c1e;
+    line-height: 1.15; margin-bottom: 22px;
+  }
+  .pd-meta {
+    font-family: -apple-system, sans-serif;
+    font-size: 0.88rem; color: #555;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .pd-meta strong { color: #1c1c1e; }
+  .pd-rule { height: 2px; background: #00919e; margin: 28px 0; }
+  .pd-custom-note {
+    background: #f0fafb; border-left: 3px solid #00919e;
+    padding: 14px 18px; border-radius: 0 6px 6px 0;
+    font-family: -apple-system, sans-serif;
+    font-size: 0.9rem; font-style: italic; color: #444; margin-bottom: 32px;
+  }
+  .pd-section { margin-bottom: 38px; }
+  .pd-section-title {
+    font-family: -apple-system, sans-serif;
+    font-size: 1.05rem; font-weight: 700; color: #1c1c1e;
+    padding-bottom: 8px; margin-bottom: 14px;
+    border-bottom: 1px solid #e8e8e8;
+  }
+  .pd-body { font-size: 0.93rem; color: #333; white-space: pre-wrap; line-height: 1.75; }
+  .pd-editable {
+    font-size: 0.93rem; color: #333; line-height: 1.75;
+    padding: 8px 10px; margin: -8px -10px; border-radius: 6px;
+    cursor: text; transition: background 0.15s;
+    border: 1.5px dashed transparent;
+  }
+  .pd-editable:hover { background: #f8f9fa; border-color: #ddd; }
+  .pd-editable:focus { outline: none; background: #f8f9fa; border-color: #00919e; }
+  .pd-editable-hint {
+    font-size: 0.7rem; color: #bbb; margin-top: 6px;
+    font-family: -apple-system, sans-serif; font-style: italic;
+  }
+  .pd-subsection { margin-bottom: 26px; }
+  .pd-subsection-label {
+    font-family: -apple-system, sans-serif;
+    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase; color: #999; margin-bottom: 10px;
+  }
+  .pd-scope-table { width: 100%; border-collapse: collapse; font-family: -apple-system, sans-serif; }
+  .pd-scope-table td { padding: 7px 4px; font-size: 0.88rem; color: #333; vertical-align: top; }
+  .pd-scope-table td:last-child { text-align: right; font-weight: 600; white-space: nowrap; padding-left: 16px; }
+  .pd-scope-table tr { border-bottom: 1px solid #f2f2f2; }
+  .pd-scope-table tr:last-child { border-bottom: none; }
+  .pd-tier-header td {
+    font-size: 0.67rem !important; font-weight: 700 !important; letter-spacing: 0.1em;
+    text-transform: uppercase; color: #aaa !important; padding-top: 14px !important;
+    border-bottom: none !important;
+  }
+  .pd-total-block {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #f5f5f5; border-radius: 8px; padding: 18px 22px;
+    font-family: -apple-system, sans-serif;
+  }
+  .pd-total-block-label { font-weight: 700; font-size: 1rem; color: #1c1c1e; }
+  .pd-total-block-amount { font-size: 1.55rem; font-weight: 800; color: #00919e; }
+  .pd-footer {
+    margin-top: 48px; padding-top: 20px; border-top: 1px solid #e8e8e8;
+    font-family: -apple-system, sans-serif;
+    font-size: 0.8rem; color: #999; text-align: center;
+  }
+
+  /* ── Print ── */
+  @page {
+    size: A4;
+    margin: 18mm 16mm 18mm 16mm;
+  }
+  @media print {
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body > *:not(#proposalPanel) { display: none !important; }
+    #proposalPanel {
+      position: static !important; transform: none !important;
+      overflow: visible !important; height: auto !important; background: white !important;
+    }
+    .no-print, #proposalStep1 { display: none !important; }
+    #proposalStep2 { display: block !important; overflow: visible !important; }
+    .proposal-preview-scroll {
+      background: white !important; padding: 0 !important; overflow: visible !important;
+    }
+    .proposal-doc {
+      box-shadow: none !important; border-radius: 0 !important;
+      max-width: none !important; width: 100% !important;
+      margin: 0 !important; padding: 0 !important;
+      font-size: 13px !important;
+    }
+    .pd-doc-title { font-size: 1.55rem !important; }
+    .pd-section { margin-bottom: 24px !important; }
+    .pd-subsection { margin-bottom: 16px !important; }
+    .pd-footer { margin-top: 28px !important; }
+    .pd-editable-hint { display: none !important; }
+    .pd-editable { border: none !important; background: transparent !important; padding: 0 !important; margin: 0 !important; }
+  }
+
+  /* scrollbar */
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-track { background: transparent; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div>
+    <h1>TMD Creative<span>/ Project Estimator</span></h1>
+  </div>
+  <div class="header-controls">
+    <button class="theme-btn" id="mobileToggle">📱 Mobile view</button>
+    <button class="theme-btn" id="themeToggle">☀ Light mode</button>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- ── MAIN COLUMN ── -->
+  <main class="main-col">
+
+    <!-- Section 1: Production Day -->
+    <section class="section">
+      <div class="section-title">Section 1</div>
+      <div class="section-label">Production Day</div>
+      <div class="cards" id="prodCards">
+        <div class="card" data-group="prod" data-id="full" data-price="1000" data-label="Full day">
+          <div class="card-info">
+            <span class="card-name">Full day</span>
+            <span class="card-sub">Over 4 hours</span>
+          </div>
+          <div class="card-right">
+            <span class="card-price">$1,000</span>
+            <div class="card-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+        </div>
+        <div class="card" data-group="prod" data-id="half" data-price="600" data-label="Half day">
+          <div class="card-info">
+            <span class="card-name">Half day</span>
+            <span class="card-sub">4 hours or less</span>
+          </div>
+          <div class="card-right">
+            <span class="card-price">$600</span>
+            <div class="card-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+        </div>
+        <div class="card" data-group="prod" data-id="editonly" data-price="0" data-label="Edit only">
+          <div class="card-info">
+            <span class="card-name">Edit only</span>
+            <span class="card-sub">No shoot — post-production only</span>
+          </div>
+          <div class="card-right">
+            <span class="card-price">—</span>
+            <div class="card-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Reels Package -->
+    <section class="section">
+      <div class="section-title">Section 2</div>
+      <div class="section-label">Reels Package</div>
+      <div class="cards" id="reelsCards">
+        <div class="card" data-group="reels" data-id="reels-none" data-price="0" data-label="No reels package">
+          <div class="card-info">
+            <span class="card-name">None</span>
+          </div>
+          <div class="card-right">
+            <span class="card-price">—</span>
+            <div class="card-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+        </div>
+        <div class="card" data-group="reels" data-id="reels-1-3" data-price="400" data-label="Reels — 1–3">
+          <div class="card-info">
+            <span class="card-name">1–3 reels</span>
+          </div>
+          <div class="card-right">
+            <span class="card-price">$400</span>
+            <div class="card-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+        </div>
+        <div class="card" data-group="reels" data-id="reels-3-5" data-price="700" data-label="Reels — 3–5">
+          <div class="card-info">
+            <span class="card-name">3–5 reels</span>
+          </div>
+          <div class="card-right">
+            <span class="card-price">$700</span>
+            <div class="card-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+        </div>
+        <div class="card" data-group="reels" data-id="reels-5plus" data-price="1100" data-label="Reels — 5–8">
+          <div class="card-info">
+            <span class="card-name">5–8 reels</span>
+          </div>
+          <div class="card-right">
+            <span class="card-price">$1,100</span>
+            <div class="card-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Add-ons -->
+    <section class="section">
+      <div class="section-title">Section 3</div>
+      <div class="section-label">Add-ons</div>
+      <div class="chips" id="addons">
+        <div class="chip" data-id="strategy" data-price="150" data-label="Strategy session">
+          Strategy session <span class="chip-price">$150</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Post-production -->
+    <section class="section">
+      <div class="section-title">Section 4</div>
+      <div class="section-label">Post-production</div>
+      <div class="tier-filter">
+        <button class="tier-btn active" data-tier="all">All</button>
+        <button class="tier-btn" data-tier="simple">Simple</button>
+        <button class="tier-btn" data-tier="standard">Standard</button>
+        <button class="tier-btn" data-tier="premium">Premium</button>
+      </div>
+      <div class="postprod-grid" id="postprodGrid">
+
+        <!-- ── Video Deliverables ── -->
+        <div class="pp-group-label" data-group-label="video">Video deliverables</div>
+
+        <div class="pp-item" data-id="pp-th-cutdown" data-tier="simple" data-price="150" data-label="Talking head / interview cutdown">
+          <div class="pp-item-top">
+            <span class="pp-item-name">Talking head / interview cutdown</span>
+            <div class="pp-item-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="pp-item-bottom">
+            <span class="pp-price">$150</span>
+            <span class="tier-badge simple">Simple</span>
+          </div>
+        </div>
+        <div class="pp-item" data-id="pp-simple-social" data-tier="simple" data-price="100" data-label="Simple social media clip">
+          <div class="pp-item-top">
+            <span class="pp-item-name">Simple social media clip</span>
+            <div class="pp-item-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="pp-item-bottom">
+            <span class="pp-price">$100</span>
+            <span class="tier-badge simple">Simple</span>
+          </div>
+        </div>
+
+        <div class="pp-item" data-id="pp-promo" data-tier="standard" data-price="300" data-label="1–3 min promo video">
+          <div class="pp-item-top">
+            <div>
+              <span class="pp-item-name">1–3 min promo video</span>
+              <div class="pp-item-sub">Here's what we offer and why you should buy/book</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;margin-top:1px;">
+              <button class="info-btn" data-descriptor="pp-promo" title="What is this?">i</button>
+              <div class="pp-item-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            </div>
+          </div>
+          <div class="pp-item-bottom">
+            <span class="pp-price">$300</span>
+            <span class="tier-badge standard">Standard</span>
+          </div>
+        </div>
+
+        <div class="pp-item" data-id="pp-event-recap" data-tier="standard" data-price="350" data-label="Event recap">
+          <div class="pp-item-top">
+            <span class="pp-item-name">Event recap</span>
+            <div class="pp-item-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="pp-item-bottom">
+            <span class="pp-price">$350</span>
+            <span class="tier-badge standard">Standard</span>
+          </div>
+        </div>
+
+        <div class="pp-item" data-id="pp-brand-story" data-tier="standard" data-price="450" data-label="Brand story video">
+          <div class="pp-item-top">
+            <div>
+              <span class="pp-item-name">Brand story video</span>
+              <div class="pp-item-sub">Here's who we are and why we do this</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;margin-top:1px;">
+              <button class="info-btn" data-descriptor="pp-brand-story" title="What is this?">i</button>
+              <div class="pp-item-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            </div>
+          </div>
+          <div class="pp-item-bottom">
+            <span class="pp-price">$450</span>
+            <span class="tier-badge standard">Standard</span>
+          </div>
+        </div>
+
+        <div class="pp-item" data-id="pp-testimonial" data-tier="standard" data-price="200" data-label="Testimonial edit">
+          <div class="pp-item-top">
+            <span class="pp-item-name">Testimonial edit</span>
+            <div class="pp-item-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="pp-item-bottom">
+            <span class="pp-price">$200</span>
+            <span class="tier-badge standard">Standard</span>
+          </div>
+        </div>
+
+        <div class="pp-item" data-id="pp-community" data-tier="standard" data-price="350" data-label="Community / business profile">
+          <div class="pp-item-top">
+            <div>
+              <span class="pp-item-name">Community / business profile</span>
+              <div class="pp-item-sub">Here's a spotlight on this person/business and their role</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;margin-top:1px;">
+              <button class="info-btn" data-descriptor="pp-community" title="What is this?">i</button>
+              <div class="pp-item-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            </div>
+          </div>
+          <div class="pp-item-bottom">
+            <span class="pp-price">$350</span>
+            <span class="tier-badge standard">Standard</span>
+          </div>
+        </div>
+
+        <div class="pp-item" data-id="pp-brand-film" data-tier="premium" data-price="800" data-label="Brand film">
+          <div class="pp-item-top">
+            <div>
+              <span class="pp-item-name">Brand film</span>
+              <div class="pp-item-sub">Here's what our brand stands for emotionally</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;margin-top:1px;">
+              <button class="info-btn" data-descriptor="pp-brand-film" title="What is this?">i</button>
+              <div class="pp-item-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            </div>
+          </div>
+          <div class="pp-item-bottom">
+            <span class="pp-price">$800</span>
+            <span class="tier-badge premium">Premium</span>
+          </div>
+        </div>
+
+        <div class="pp-item" data-id="pp-campaign" data-tier="premium" data-price="700" data-label="Campaign video">
+          <div class="pp-item-top">
+            <div>
+              <span class="pp-item-name">Campaign video</span>
+              <div class="pp-item-sub">Here's a specific message for a specific marketing push</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;margin-top:1px;">
+              <button class="info-btn" data-descriptor="pp-campaign" title="What is this?">i</button>
+              <div class="pp-item-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            </div>
+          </div>
+          <div class="pp-item-bottom">
+            <span class="pp-price">$700</span>
+            <span class="tier-badge premium">Premium</span>
+          </div>
+        </div>
+
+        <div class="pp-item" data-id="pp-multi-interviews" data-tier="premium" data-price="350" data-label="Multiple interviews">
+          <div class="pp-item-top">
+            <span class="pp-item-name">Multiple interviews</span>
+            <div class="pp-item-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="pp-item-bottom">
+            <span class="pp-price">$350</span>
+            <span class="tier-badge premium">Premium</span>
+          </div>
+        </div>
+
+        <div class="pp-item" data-id="pp-social-cutdowns" data-tier="premium" data-price="300" data-label="Several social cutdowns">
+          <div class="pp-item-top">
+            <span class="pp-item-name">Several social cutdowns</span>
+            <div class="pp-item-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="pp-item-bottom">
+            <span class="pp-price">$300</span>
+            <span class="tier-badge premium">Premium</span>
+          </div>
+        </div>
+
+        <!-- ── Editing & Post Services ── -->
+        <div class="pp-group-label" data-group-label="editing">Editing &amp; post services</div>
+
+        <div class="pp-item" data-id="pp-light-color" data-tier="simple" data-price="75" data-label="Light color correction">
+          <div class="pp-item-top">
+            <span class="pp-item-name">Light color correction</span>
+            <div class="pp-item-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="pp-item-bottom">
+            <span class="pp-price">$75</span>
+            <span class="tier-badge simple">Simple</span>
+          </div>
+        </div>
+
+        <div class="pp-item" data-id="pp-basic-audio" data-tier="simple" data-price="75" data-label="Basic audio cleanup">
+          <div class="pp-item-top">
+            <span class="pp-item-name">Basic audio cleanup</span>
+            <div class="pp-item-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="pp-item-bottom">
+            <span class="pp-price">$75</span>
+            <span class="tier-badge simple">Simple</span>
+          </div>
+        </div>
+
+        <div class="pp-item" data-id="pp-minimal-broll" data-tier="simple" data-price="100" data-label="Minimal b-roll">
+          <div class="pp-item-top">
+            <span class="pp-item-name">Minimal b-roll</span>
+            <div class="pp-item-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="pp-item-bottom">
+            <span class="pp-price">$100</span>
+            <span class="tier-badge simple">Simple</span>
+          </div>
+        </div>
+
+        <div class="pp-item" data-id="pp-intro-outro" data-tier="simple" data-price="100" data-label="Intro / outro">
+          <div class="pp-item-top">
+            <span class="pp-item-name">Intro / outro</span>
+            <div class="pp-item-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="pp-item-bottom">
+            <span class="pp-price">$100</span>
+            <span class="tier-badge simple">Simple</span>
+          </div>
+        </div>
+
+        <div class="pp-item" data-id="pp-broll-seq" data-tier="standard" data-price="175" data-label="B-roll sequencing">
+          <div class="pp-item-top">
+            <span class="pp-item-name">B-roll sequencing</span>
+            <div class="pp-item-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="pp-item-bottom">
+            <span class="pp-price">$175</span>
+            <span class="tier-badge standard">Standard</span>
+          </div>
+        </div>
+
+        <div class="pp-item" data-id="pp-music" data-tier="standard" data-price="75" data-label="Music selection">
+          <div class="pp-item-top">
+            <span class="pp-item-name">Music selection</span>
+            <div class="pp-item-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="pp-item-bottom">
+            <span class="pp-price">$75</span>
+            <span class="tier-badge standard">Standard</span>
+          </div>
+        </div>
+
+        <div class="pp-item" data-id="pp-color-std" data-tier="standard" data-price="125" data-label="Color correction">
+          <div class="pp-item-top">
+            <span class="pp-item-name">Color correction</span>
+            <div class="pp-item-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="pp-item-bottom">
+            <span class="pp-price">$125</span>
+            <span class="tier-badge standard">Standard</span>
+          </div>
+        </div>
+
+        <div class="pp-item" data-id="pp-audio-std" data-tier="standard" data-price="100" data-label="Audio cleanup">
+          <div class="pp-item-top">
+            <span class="pp-item-name">Audio cleanup</span>
+            <div class="pp-item-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="pp-item-bottom">
+            <span class="pp-price">$100</span>
+            <span class="tier-badge standard">Standard</span>
+          </div>
+        </div>
+
+        <div class="pp-item" data-id="pp-graphics-std" data-tier="standard" data-price="150" data-label="Basic graphics / titles">
+          <div class="pp-item-top">
+            <span class="pp-item-name">Basic graphics / titles</span>
+            <div class="pp-item-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="pp-item-bottom">
+            <span class="pp-price">$150</span>
+            <span class="tier-badge standard">Standard</span>
+          </div>
+        </div>
+
+        <div class="pp-item" data-id="pp-heavy-broll" data-tier="premium" data-price="400" data-label="Heavy b-roll + story structure">
+          <div class="pp-item-top">
+            <span class="pp-item-name">Heavy b-roll + story structure</span>
+            <div class="pp-item-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="pp-item-bottom">
+            <span class="pp-price">$400</span>
+            <span class="tier-badge premium">Premium</span>
+          </div>
+        </div>
+
+        <div class="pp-item" data-id="pp-adv-pacing" data-tier="premium" data-price="300" data-label="Advanced pacing / editing">
+          <div class="pp-item-top">
+            <span class="pp-item-name">Advanced pacing / editing</span>
+            <div class="pp-item-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="pp-item-bottom">
+            <span class="pp-price">$300</span>
+            <span class="tier-badge premium">Premium</span>
+          </div>
+        </div>
+
+        <div class="pp-item" data-id="pp-sound-design" data-tier="premium" data-price="250" data-label="Sound design">
+          <div class="pp-item-top">
+            <span class="pp-item-name">Sound design</span>
+            <div class="pp-item-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="pp-item-bottom">
+            <span class="pp-price">$250</span>
+            <span class="tier-badge premium">Premium</span>
+          </div>
+        </div>
+
+        <div class="pp-item" data-id="pp-motion" data-tier="premium" data-price="450" data-label="Motion graphics">
+          <div class="pp-item-top">
+            <span class="pp-item-name">Motion graphics</span>
+            <div class="pp-item-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="pp-item-bottom">
+            <span class="pp-price">$450</span>
+            <span class="tier-badge premium">Premium</span>
+          </div>
+        </div>
+
+        <div class="pp-item" data-id="pp-captions" data-tier="premium" data-price="150" data-label="Captions / subtitles">
+          <div class="pp-item-top">
+            <span class="pp-item-name">Captions / subtitles</span>
+            <div class="pp-item-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="pp-item-bottom">
+            <span class="pp-price">$150</span>
+            <span class="tier-badge premium">Premium</span>
+          </div>
+        </div>
+
+        <div class="pp-item" data-id="pp-aspect-ratios" data-tier="premium" data-price="200" data-label="Multiple aspect ratios">
+          <div class="pp-item-top">
+            <span class="pp-item-name">Multiple aspect ratios</span>
+            <div class="pp-item-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="pp-item-bottom">
+            <span class="pp-price">$200</span>
+            <span class="tier-badge premium">Premium</span>
+          </div>
+        </div>
+
+        <!-- ── Revisions ── -->
+        <div class="pp-group-label" data-group-label="revisions">Revisions</div>
+
+        <div class="pp-item" data-id="pp-simple-rev" data-tier="simple" data-price="0" data-label="1 round of revisions">
+          <div class="pp-item-top">
+            <span class="pp-item-name">1 round of revisions</span>
+            <div class="pp-item-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="pp-item-bottom">
+            <span class="pp-price included">included</span>
+            <span class="tier-badge simple">Simple</span>
+          </div>
+        </div>
+
+        <div class="pp-item" data-id="pp-std-rev" data-tier="standard" data-price="0" data-label="1–2 rounds of revisions">
+          <div class="pp-item-top">
+            <span class="pp-item-name">1–2 rounds of revisions</span>
+            <div class="pp-item-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="pp-item-bottom">
+            <span class="pp-price included">included</span>
+            <span class="tier-badge standard">Standard</span>
+          </div>
+        </div>
+
+        <div class="pp-item" data-id="pp-prem-rev" data-tier="premium" data-price="0" data-label="2 rounds of revisions">
+          <div class="pp-item-top">
+            <span class="pp-item-name">2 rounds of revisions</span>
+            <div class="pp-item-check"><svg viewBox="0 0 10 8" fill="none"><path d="M1 4l2.5 2.5L9 1" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="pp-item-bottom">
+            <span class="pp-price included">included</span>
+            <span class="tier-badge premium">Premium</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar">
+    <div class="sidebar-title">Estimate</div>
+    <div class="estimate-empty" id="emptyMsg">No items selected yet.</div>
+    <div class="estimate-lines" id="estimateLines"></div>
+    <div class="divider" id="totalDivider" style="display:none"></div>
+    <div class="total-row" id="totalRow" style="display:none">
+      <span class="total-label">TOTAL</span>
+      <span class="total-amount" id="totalAmount">$0</span>
+    </div>
+    <div class="sidebar-actions">
+      <button class="btn btn-primary" id="copyBtn">Copy estimate</button>
+      <div class="copy-feedback" id="copyFeedback">Copied to clipboard!</div>
+      <button class="btn btn-proposal" id="proposalBtn">Generate Proposal</button>
+      <button class="btn btn-secondary" id="resetBtn">Reset all</button>
+    </div>
+  </aside>
+</div>
+
+<!-- ── Descriptor Modal ── -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <div class="modal-header-left">
+        <div class="modal-title" id="modalTitle"></div>
+        <div id="modalBadge"></div>
+      </div>
+      <button class="modal-close" id="modalClose" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" id="modalCloseFooter">Close</button>
+      <button class="btn btn-primary" id="modalAddBtn">Add to estimate</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Proposal Panel ── -->
+<div class="proposal-panel" id="proposalPanel">
+
+  <!-- Step 1: Form -->
+  <div id="proposalStep1" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+    <div class="proposal-topbar no-print">
+      <button class="btn btn-secondary btn-sm" id="closeProposal1">← Edit Estimate</button>
+      <h2>Generate Proposal</h2>
+      <div style="width:130px"></div>
+    </div>
+    <div class="proposal-form-scroll">
+      <div class="proposal-form-inner">
+
+        <div class="pf-intro">
+          <h3>Project Details</h3>
+          <p>Fill in the details below and we'll generate a ready-to-send proposal based on your current estimate.</p>
+        </div>
+
+        <div class="pf-group">
+          <div class="pf-group-title">Client &amp; Project</div>
+          <div class="pf-row2">
+            <div class="pf-field">
+              <label class="pf-label" for="f-client">Client name</label>
+              <input class="pf-input" id="f-client" type="text" placeholder="Company or person name" autocomplete="off">
+            </div>
+            <div class="pf-field">
+              <label class="pf-label" for="f-project">Project name / title</label>
+              <input class="pf-input" id="f-project" type="text" placeholder="e.g. Brand Story — Spring 2025" autocomplete="off">
+            </div>
+          </div>
+          <div class="pf-field" style="max-width:240px">
+            <label class="pf-label" for="f-startdate">Proposed start date <em>(optional)</em></label>
+            <input class="pf-input" id="f-startdate" type="date">
+          </div>
+        </div>
+
+        <div class="pf-group">
+          <div class="pf-group-title">Project Content</div>
+          <div class="pf-field">
+            <label class="pf-label" for="f-objectives">Objectives</label>
+            <textarea class="pf-textarea" id="f-objectives" placeholder="What is the goal of this project? What should the viewer feel, understand, or do after watching?"></textarea>
+          </div>
+          <div class="pf-field">
+            <label class="pf-label" for="f-deliverables">Project deliverables</label>
+            <textarea class="pf-textarea" id="f-deliverables" placeholder="What will the client walk away with? Specific video files, formats, lengths, etc."></textarea>
+          </div>
+          <div class="pf-field">
+            <label class="pf-label" for="f-preprod">Pre-production notes</label>
+            <textarea class="pf-textarea" id="f-preprod" placeholder="Prep, planning, shot list details, discovery calls, location scouting, etc."></textarea>
+          </div>
+        </div>
+
+        <div class="pf-group">
+          <div class="pf-group-title">Additional Context</div>
+          <div class="pf-field">
+            <label class="pf-label" for="f-note">Personal note for client <em>(optional)</em></label>
+            <textarea class="pf-textarea" id="f-note" style="min-height:68px" placeholder="A short personal note or context for the client — 2–3 sentences."></textarea>
+          </div>
+          <div class="pf-field">
+            <label class="pf-label" for="f-misc">Misc. notes <em>(optional)</em></label>
+            <textarea class="pf-textarea" id="f-misc" placeholder="Revision policy, timeline, travel, payment terms, or anything that doesn't fit elsewhere."></textarea>
+          </div>
+        </div>
+
+        <div class="pf-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="cancelProposalBtn">Cancel</button>
+          <button type="button" class="btn btn-primary btn-sm" id="generateProposalBtn">Generate Proposal →</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 2: Preview -->
+  <div id="proposalStep2" style="display:none;flex-direction:column;flex:1;overflow:hidden;">
+    <div class="proposal-actions-bar no-print">
+      <div class="pab-group">
+        <button class="btn btn-secondary btn-sm" id="closeProposal2">← Edit Estimate</button>
+        <button class="btn btn-secondary btn-sm" id="backToFormBtn">Edit Details</button>
+      </div>
+      <div class="pab-group">
+        <button class="btn btn-secondary btn-sm" id="copyProposalBtn">Copy for Notion / Docs</button>
+        <button class="btn btn-primary btn-sm" id="pdfBtn">Download as PDF</button>
+      </div>
+    </div>
+    <div class="proposal-preview-scroll" id="proposalPreviewScroll">
+      <div class="proposal-doc" id="proposalDoc"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Mobile bottom bar -->
+<div class="mobile-total" id="mobileTotalBar">
+  <div>
+    <div class="mobile-total-label">Estimate total</div>
+    <div class="mobile-total-amount" id="mobileTotalAmount">$0</div>
+  </div>
+  <button class="btn btn-primary" id="mobileCopyBtn">Copy</button>
+</div>
+
+<script>
+  // ── State ──
+  const state = {
+    prod: null,       // { id, label, price }
+    reels: null,
+    addons: {},       // id → { label, price }
+    postprod: {}      // id → { label, price, tier }
+  };
+
+  // ── Helpers ──
+  const fmt = n => n === 0 ? '$0' : '$' + n.toLocaleString();
+
+  function getTotal() {
+    let t = 0;
+    if (state.prod) t += state.prod.price;
+    if (state.reels) t += state.reels.price;
+    Object.values(state.addons).forEach(a => t += a.price);
+    Object.values(state.postprod).forEach(p => t += p.price);
+    return t;
+  }
+
+  function renderEstimate() {
+    const lines = [];
+    if (state.prod && state.prod.price > 0) lines.push({ label: state.prod.label, price: state.prod.price, tier: null });
+    if (state.reels && state.reels.price > 0) lines.push({ label: state.reels.label, price: state.reels.price, tier: null });
+    Object.values(state.addons).forEach(a => lines.push({ label: a.label, price: a.price, tier: null }));
+    Object.values(state.postprod).forEach(p => lines.push({ label: p.label, price: p.price, tier: p.tier }));
+
+    const container = document.getElementById('estimateLines');
+    const emptyMsg = document.getElementById('emptyMsg');
+    const totalRow = document.getElementById('totalRow');
+    const totalDivider = document.getElementById('totalDivider');
+    const totalAmount = document.getElementById('totalAmount');
+    const mobileTotalAmount = document.getElementById('mobileTotalAmount');
+
+    container.innerHTML = '';
+
+    if (lines.length === 0) {
+      emptyMsg.classList.add('visible');
+      totalRow.style.display = 'none';
+      totalDivider.style.display = 'none';
+    } else {
+      emptyMsg.classList.remove('visible');
+      totalRow.style.display = 'flex';
+      totalDivider.style.display = 'block';
+      lines.forEach(({ label, price, tier }) => {
+        const el = document.createElement('div');
+        el.className = 'estimate-line';
+        const tierBadge = tier ? `<span class="tier-badge ${tier}">${tier.charAt(0).toUpperCase()+tier.slice(1)}</span>` : '';
+        const priceStr = price === 0
+          ? `<span class="estimate-line-price included">included</span>`
+          : `<span class="estimate-line-price">${fmt(price)}</span>`;
+        el.innerHTML = `
+          <div class="estimate-line-left">
+            <span class="estimate-line-name">${label}</span>
+            ${tierBadge}
+          </div>
+          ${priceStr}`;
+        container.appendChild(el);
+      });
+    }
+
+    const total = getTotal();
+    totalAmount.textContent = fmt(total);
+    mobileTotalAmount.textContent = fmt(total);
+  }
+
+  // ── Single-select cards ──
+  document.querySelectorAll('.card').forEach(card => {
+    card.addEventListener('click', () => {
+      const group = card.dataset.group;
+      const id = card.dataset.id;
+      const price = parseInt(card.dataset.price);
+      const label = card.dataset.label;
+
+      // Deselect all in group
+      document.querySelectorAll(`.card[data-group="${group}"]`).forEach(c => c.classList.remove('selected'));
+
+      const wasSelected = state[group] && state[group].id === id;
+      if (wasSelected) {
+        state[group] = null;
+      } else {
+        card.classList.add('selected');
+        state[group] = { id, label, price };
+      }
+      renderEstimate();
+    });
+  });
+
+  // ── Add-on chips ──
+  document.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      const id = chip.dataset.id;
+      const price = parseInt(chip.dataset.price);
+      const label = chip.dataset.label;
+      if (state.addons[id]) {
+        delete state.addons[id];
+        chip.classList.remove('selected');
+      } else {
+        state.addons[id] = { label, price };
+        chip.classList.add('selected');
+      }
+      renderEstimate();
+    });
+  });
+
+  // ── Post-production items ──
+  document.querySelectorAll('.pp-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const id = item.dataset.id;
+      const price = parseInt(item.dataset.price);
+      const label = item.dataset.label;
+      const tier = item.dataset.tier;
+      if (state.postprod[id]) {
+        delete state.postprod[id];
+        item.classList.remove('selected');
+      } else {
+        state.postprod[id] = { label, price, tier };
+        item.classList.add('selected');
+      }
+      renderEstimate();
+    });
+  });
+
+  // ── Tier filter ──
+  let activeTier = 'all';
+
+  function updateGroupLabels() {
+    document.querySelectorAll('.pp-group-label').forEach(label => {
+      // Collect all pp-items until the next group label
+      let el = label.nextElementSibling;
+      let hasVisible = false;
+      while (el && !el.classList.contains('pp-group-label')) {
+        if (el.classList.contains('pp-item') && !el.classList.contains('hidden')) {
+          hasVisible = true;
+          break;
+        }
+        el = el.nextElementSibling;
+      }
+      label.style.display = hasVisible ? '' : 'none';
+    });
+  }
+
+  document.querySelectorAll('.tier-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tier-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeTier = btn.dataset.tier;
+      document.querySelectorAll('.pp-item').forEach(item => {
+        const match = activeTier === 'all' || item.dataset.tier === activeTier;
+        item.classList.toggle('hidden', !match);
+      });
+      updateGroupLabels();
+    });
+  });
+
+  // ── Copy estimate ──
+  function buildCopyText() {
+    const lines = [];
+    lines.push('TMD Creative — Project Estimate');
+    lines.push('='.repeat(34));
+    if (state.prod) lines.push(`${state.prod.label}: ${state.prod.price > 0 ? fmt(state.prod.price) : 'included'}`);
+    if (state.reels && state.reels.price > 0) lines.push(`${state.reels.label}: ${fmt(state.reels.price)}`);
+    Object.values(state.addons).forEach(a => lines.push(`${a.label}: ${fmt(a.price)}`));
+    if (Object.keys(state.postprod).length > 0) {
+      lines.push('');
+      lines.push('Post-production:');
+      Object.values(state.postprod).forEach(p => {
+        lines.push(`  ${p.label}: ${p.price === 0 ? 'included' : fmt(p.price)}`);
+      });
+    }
+    lines.push('');
+    lines.push('-'.repeat(20));
+    lines.push(`Total: ${fmt(getTotal())}`);
+    return lines.join('\n');
+  }
+
+  function doCopy() {
+    const text = buildCopyText();
+    navigator.clipboard.writeText(text).then(() => {
+      const fb = document.getElementById('copyFeedback');
+      fb.classList.add('show');
+      setTimeout(() => fb.classList.remove('show'), 2000);
+    });
+  }
+
+  document.getElementById('copyBtn').addEventListener('click', doCopy);
+  document.getElementById('mobileCopyBtn').addEventListener('click', doCopy);
+
+  // ── Reset ──
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    state.prod = null;
+    state.reels = null;
+    state.addons = {};
+    state.postprod = {};
+    document.querySelectorAll('.card.selected, .chip.selected, .pp-item.selected')
+      .forEach(el => el.classList.remove('selected'));
+    renderEstimate();
+  });
+
+  // ── Theme toggle ──
+  const themeBtn = document.getElementById('themeToggle');
+  themeBtn.addEventListener('click', () => {
+    const html = document.documentElement;
+    const isDark = html.getAttribute('data-theme') === 'dark';
+    html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+    themeBtn.textContent = isDark ? '☾ Dark mode' : '☀ Light mode';
+  });
+
+  // ── Mobile view toggle ──
+  const mobileBtn = document.getElementById('mobileToggle');
+  const applyMobileView = (on) => {
+    document.body.classList.toggle('mobile-view', on);
+    mobileBtn.textContent = on ? '🖥 Desktop view' : '📱 Mobile view';
+  };
+  // Auto-detect on load: if screen is narrow, start in mobile view
+  applyMobileView(window.innerWidth <= 800);
+  // Keep in sync if user resizes (e.g. DevTools drag)
+  window.addEventListener('resize', () => {
+    if (window.innerWidth <= 800) applyMobileView(true);
+    else if (!mobileBtn._manualOverride) applyMobileView(false);
+  });
+  mobileBtn.addEventListener('click', () => {
+    const next = !document.body.classList.contains('mobile-view');
+    mobileBtn._manualOverride = true;
+    applyMobileView(next);
+  });
+
+  // ── Descriptor data ──
+  const descriptors = {
+    'pp-promo': {
+      title: '1–3 min promo video',
+      tier: 'standard',
+      tagline: 'Promotes a business, service, product, event, program, location, or offer.',
+      sections: [
+        {
+          label: 'Main goal',
+          type: 'text',
+          content: 'To make the viewer take interest and ideally take action.'
+        },
+        {
+          label: 'Common use',
+          type: 'text',
+          content: 'Website homepage, landing page, social media, paid ads, sales emails, event pages, or proposals.'
+        },
+        {
+          label: 'Typical structure',
+          type: 'text',
+          content: 'Hook → problem/opportunity → what they offer → proof/benefits → CTA'
+        },
+        {
+          label: 'Example',
+          type: 'example',
+          title: 'A dog training company wants a 2-minute video showing:',
+          items: [
+            'Dogs training in public',
+            'Trainers working with clients',
+            'Different programs they offer',
+            'Results like calm walking, recall, place command',
+            'Text or voiceover explaining why someone should book',
+          ],
+          note: 'This would be a promo video because it is designed to promote the service.'
+        },
+        {
+          label: 'Simple definition',
+          type: 'text',
+          content: 'A promo video is a short marketing video designed to sell or promote something specific.'
+        }
+      ]
+    },
+    'pp-campaign': {
+      title: 'Campaign video',
+      tier: 'premium',
+      tagline: 'A campaign video is created for a specific marketing campaign, launch, seasonal push, fundraising effort, awareness initiative, or ad objective. It is tied to a specific message, timeframe, and outcome.',
+      sections: [
+        {
+          label: 'Main goal',
+          type: 'text',
+          content: 'To support a defined campaign goal.'
+        },
+        {
+          label: 'Common use',
+          type: 'text',
+          content: 'Product launch, enrollment push, fundraising campaign, political/advocacy campaign, seasonal promotion, event registration, hiring campaign, awareness campaign.'
+        },
+        {
+          label: 'Typical structure',
+          type: 'text',
+          content: 'Campaign message → reason to care → offer/initiative → urgency → CTA'
+        },
+        {
+          label: 'Example',
+          type: 'example',
+          title: 'A gym runs a "New Year Transformation Challenge":',
+          items: [
+            'A 60-second video promoting signups before January 1',
+            'Several social cutdowns supporting the push',
+            'Clear deadline and signup call-to-action throughout',
+          ],
+          note: 'This is a campaign video because it supports a specific marketing push with a clear deadline and goal.'
+        },
+        {
+          label: 'Simple definition',
+          type: 'text',
+          content: 'A campaign video is built around a specific marketing initiative, deadline, audience, and call-to-action.'
+        }
+      ]
+    },
+    'pp-brand-film': {
+      title: 'Brand film',
+      tier: 'premium',
+      tagline: 'A brand film is the most cinematic, emotional, and story-driven form of brand content. Less about explaining every service — more about making the audience feel something about the brand.',
+      sections: [
+        {
+          label: 'Main goal',
+          type: 'text',
+          content: 'To create emotional association, prestige, identity, and long-term brand value.'
+        },
+        {
+          label: 'Common use',
+          type: 'text',
+          content: 'Major website hero video, brand launch, high-end campaign, conference opener, investor presentation, recruiting, premium positioning.'
+        },
+        {
+          label: 'Typical structure',
+          type: 'text',
+          content: 'Tension → belief → journey → transformation → brand reveal'
+        },
+        {
+          label: 'Example',
+          type: 'example',
+          title: 'A premium outdoor apparel company creates a 3-minute cinematic video showing:',
+          items: [
+            'People pushing through harsh environments',
+            'Finding resilience in adversity',
+            'Connecting that feeling back to the brand\'s purpose',
+          ],
+          note: 'The video may barely mention product features. It is about identity and emotion.'
+        },
+        {
+          label: 'Simple definition',
+          type: 'text',
+          content: 'A brand film is a cinematic story that makes people feel what the brand stands for.'
+        },
+        {
+          label: 'Important note',
+          type: 'list',
+          intro: 'A brand film often requires more planning than a basic promo video:',
+          items: [
+            'Stronger concept development',
+            'More intentional cinematography',
+            'Better locations',
+            'Storyboarding',
+            'Interviews or scripted voiceover',
+            'Higher-level editing',
+            'Sound design',
+            'Color grading',
+            'Potential casting or talent direction',
+          ],
+          note: 'This should usually be priced higher than a basic promo video.'
+        }
+      ]
+    },
+    'pp-community': {
+      title: 'Community / business profile',
+      tier: 'standard',
+      tagline: 'A community or business profile is documentary-style — it spotlights a business, founder, team, organization, or community member. It can be promotional, but it feels more like a feature piece than an ad.',
+      sections: [
+        {
+          label: 'Main goal',
+          type: 'text',
+          content: 'To showcase who someone is, what they do, and their role in the community or industry.'
+        },
+        {
+          label: 'Common use',
+          type: 'text',
+          content: 'Local business features, chamber of commerce videos, nonprofit spotlights, founder profiles, community campaigns, editorial-style social content.'
+        },
+        {
+          label: 'Typical structure',
+          type: 'text',
+          content: 'Introduction → background → what they do → community impact → personality/human element'
+        },
+        {
+          label: 'Example',
+          type: 'example',
+          title: 'A local coffee shop owner talks about:',
+          items: [
+            'Opening their shop',
+            'Serving the neighborhood',
+            'Supporting local artists',
+            'Creating a welcoming space',
+          ],
+          note: 'This is a business profile because the video is profiling the person/business rather than directly pushing a specific offer.'
+        },
+        {
+          label: 'Simple definition',
+          type: 'text',
+          content: 'A business profile is a documentary-style spotlight on a person, company, or organization.'
+        }
+      ]
+    },
+    'pp-brand-story': {
+      title: 'Brand story video',
+      tier: 'standard',
+      tagline: "A brand story video is more about the \"why\" behind the business — the founder, mission, values, origin story, problem they solve, and emotional connection.",
+      sections: [
+        {
+          label: 'Main goal',
+          type: 'text',
+          content: 'To build trust, connection, and understanding.'
+        },
+        {
+          label: 'Common use',
+          type: 'text',
+          content: 'Website about page, homepage, investor/partner decks, social media, recruitment, email nurture, sales process.'
+        },
+        {
+          label: 'Typical structure',
+          type: 'text',
+          content: 'Who we are → why we started → what we believe → who we help → the impact we create'
+        },
+        {
+          label: 'Example',
+          type: 'example',
+          title: 'A dog trainer talks about:',
+          items: [
+            'Why they got into dog training',
+            'Their philosophy and approach',
+            'How they help owners build better relationships with their dogs',
+            'What makes their approach different',
+          ],
+          note: 'This is a brand story video because it is not just saying "book our services." It is helping people emotionally understand the business.'
+        },
+        {
+          label: 'Simple definition',
+          type: 'text',
+          content: 'A brand story video explains who the company is, why they exist, and why people should trust them.'
+        }
+      ]
+    }
+  };
+
+  // ── Modal logic ──
+  let activeDescriptorId = null;
+
+  function openModal(itemId) {
+    const d = descriptors[itemId];
+    if (!d) return;
+    activeDescriptorId = itemId;
+
+    document.getElementById('modalTitle').textContent = d.title;
+
+    const badge = document.getElementById('modalBadge');
+    badge.innerHTML = `<span class="tier-badge ${d.tier}">${d.tier.charAt(0).toUpperCase()+d.tier.slice(1)}</span>`;
+
+    const body = document.getElementById('modalBody');
+    body.innerHTML = '';
+
+    // Tagline block
+    const tagEl = document.createElement('div');
+    tagEl.className = 'modal-tagline';
+    tagEl.textContent = d.tagline;
+    body.appendChild(tagEl);
+
+    // Sections
+    d.sections.forEach(sec => {
+      const wrap = document.createElement('div');
+
+      const lbl = document.createElement('div');
+      lbl.className = 'modal-section-label';
+      lbl.textContent = sec.label;
+      wrap.appendChild(lbl);
+
+      if (sec.type === 'text') {
+        const p = document.createElement('p');
+        p.className = 'modal-text';
+        p.textContent = sec.content;
+        wrap.appendChild(p);
+      } else if (sec.type === 'list') {
+        if (sec.intro) {
+          const intro = document.createElement('p');
+          intro.className = 'modal-text';
+          intro.style.marginBottom = '10px';
+          intro.textContent = sec.intro;
+          wrap.appendChild(intro);
+        }
+        const ul = document.createElement('ul');
+        ul.className = 'modal-list';
+        sec.items.forEach(item => {
+          const li = document.createElement('li');
+          li.textContent = item;
+          ul.appendChild(li);
+        });
+        wrap.appendChild(ul);
+        if (sec.note) {
+          const note = document.createElement('p');
+          note.className = 'modal-text';
+          note.style.marginTop = '12px';
+          note.textContent = sec.note;
+          wrap.appendChild(note);
+        }
+      } else if (sec.type === 'example') {
+        const box = document.createElement('div');
+        box.className = 'modal-example';
+        const t = document.createElement('div');
+        t.className = 'modal-example-title';
+        t.textContent = sec.title;
+        box.appendChild(t);
+        const ul = document.createElement('ul');
+        ul.className = 'modal-list';
+        sec.items.forEach(item => {
+          const li = document.createElement('li');
+          li.textContent = item;
+          ul.appendChild(li);
+        });
+        box.appendChild(ul);
+        if (sec.note) {
+          const note = document.createElement('p');
+          note.className = 'modal-text';
+          note.style.marginTop = '12px';
+          note.textContent = sec.note;
+          box.appendChild(note);
+        }
+        wrap.appendChild(box);
+      }
+
+      body.appendChild(wrap);
+    });
+
+    // Sync Add button state
+    const addBtn = document.getElementById('modalAddBtn');
+    const alreadySelected = !!state.postprod[itemId];
+    addBtn.textContent = alreadySelected ? 'Remove from estimate' : 'Add to estimate';
+    addBtn.className = alreadySelected ? 'btn btn-secondary' : 'btn btn-primary';
+
+    document.getElementById('modalOverlay').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('open');
+    document.body.style.overflow = '';
+    activeDescriptorId = null;
+  }
+
+  document.getElementById('modalClose').addEventListener('click', closeModal);
+  document.getElementById('modalCloseFooter').addEventListener('click', closeModal);
+  document.getElementById('modalOverlay').addEventListener('click', e => {
+    if (e.target === document.getElementById('modalOverlay')) closeModal();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+  document.getElementById('modalAddBtn').addEventListener('click', () => {
+    if (!activeDescriptorId) return;
+    const item = document.querySelector(`.pp-item[data-id="${activeDescriptorId}"]`);
+    if (!item) return;
+    const id = item.dataset.id;
+    const price = parseInt(item.dataset.price);
+    const label = item.dataset.label;
+    const tier = item.dataset.tier;
+    if (state.postprod[id]) {
+      delete state.postprod[id];
+      item.classList.remove('selected');
+    } else {
+      state.postprod[id] = { label, price, tier };
+      item.classList.add('selected');
+    }
+    renderEstimate();
+    closeModal();
+  });
+
+  // Wire up all info buttons
+  document.querySelectorAll('.info-btn[data-descriptor]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation(); // don't toggle the card
+      openModal(btn.dataset.descriptor);
+    });
+  });
+
+  // ── Proposal Panel ──
+  const proposalPanel = document.getElementById('proposalPanel');
+
+  function openProposalPanel() {
+    proposalPanel.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeProposalPanel() {
+    proposalPanel.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+  function showProposalStep(n) {
+    const s1 = document.getElementById('proposalStep1');
+    const s2 = document.getElementById('proposalStep2');
+    s1.style.display = n === 1 ? 'flex' : 'none';
+    s2.style.display = n === 2 ? 'flex' : 'none';
+  }
+
+  document.getElementById('proposalBtn').addEventListener('click', () => {
+    openProposalPanel();
+    showProposalStep(1);
+  });
+  document.getElementById('closeProposal1').addEventListener('click', closeProposalPanel);
+  document.getElementById('cancelProposalBtn').addEventListener('click', closeProposalPanel);
+  document.getElementById('closeProposal2').addEventListener('click', closeProposalPanel);
+  document.getElementById('backToFormBtn').addEventListener('click', () => showProposalStep(1));
+  document.getElementById('pdfBtn').addEventListener('click', () => window.print());
+
+  document.getElementById('generateProposalBtn').addEventListener('click', () => {
+    buildAndShowProposal();
+    showProposalStep(2);
+    document.getElementById('proposalPreviewScroll').scrollTop = 0;
+  });
+
+  document.getElementById('copyProposalBtn').addEventListener('click', () => {
+    const text = buildProposalPlainText();
+    const btn = document.getElementById('copyProposalBtn');
+    const orig = btn.textContent;
+    const flash = () => { btn.textContent = 'Copied!'; setTimeout(() => btn.textContent = orig, 2200); };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(flash).catch(() => fallbackCopy(text, flash));
+    } else {
+      fallbackCopy(text, flash);
+    }
+  });
+
+  function fallbackCopy(text, cb) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try { document.execCommand('copy'); cb(); } catch (e) { alert('Copy failed — please copy manually.'); }
+    document.body.removeChild(ta);
+  }
+
+  function fmtDateInput(val) {
+    if (!val) return null;
+    return new Date(val + 'T00:00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  }
+
+  function escHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function buildAndShowProposal() {
+    const clientName   = document.getElementById('f-client').value.trim() || '—';
+    const projectName  = document.getElementById('f-project').value.trim() || 'Untitled Project';
+    const startDate    = fmtDateInput(document.getElementById('f-startdate').value);
+    const objectives   = document.getElementById('f-objectives').value.trim();
+    const deliverables = document.getElementById('f-deliverables').value.trim();
+    const preprod      = document.getElementById('f-preprod').value.trim();
+    const customNote   = document.getElementById('f-note').value.trim();
+    const misc         = document.getElementById('f-misc').value.trim();
+    const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+
+    const hint = `<div class="pd-editable-hint">Click to edit before exporting.</div>`;
+
+    document.getElementById('proposalDoc').innerHTML = `
+      <div class="pd-brand">TMD Creative</div>
+      <div class="pd-doc-title">Video Production Proposal</div>
+      <div class="pd-meta">
+        <div><strong>Prepared for:</strong> ${escHtml(clientName)}</div>
+        <div><strong>Project:</strong> ${escHtml(projectName)}</div>
+        <div><strong>Date:</strong> ${today}</div>
+        ${startDate ? `<div><strong>Proposed start:</strong> ${startDate}</div>` : ''}
+      </div>
+      <div class="pd-rule"></div>
+
+      ${customNote ? `<div class="pd-custom-note">${escHtml(customNote)}</div>` : ''}
+
+      <div class="pd-section">
+        <div class="pd-section-title">Introduction</div>
+        <div class="pd-editable" data-field="intro" contenteditable="true" spellcheck="false">Thank you for the opportunity to work together. Based on our conversation, I've outlined the scope, deliverables, and investment for your project below. This proposal reflects the work we discussed and is designed to give you clarity on what's included every step of the way.</div>
+        ${hint}
+      </div>
+
+      <div class="pd-section">
+        <div class="pd-section-title">Objectives</div>
+        <div class="pd-editable" data-field="objectives" contenteditable="true" spellcheck="false">${objectives ? escHtml(objectives) : ''}</div>
+        ${hint}
+      </div>
+
+      <div class="pd-section">
+        <div class="pd-section-title">Scope of Work</div>
+        <div class="pd-editable" data-field="scope" contenteditable="true" spellcheck="false">${preprod ? escHtml(preprod) : ''}</div>
+        ${hint}
+      </div>
+
+      <div class="pd-section">
+        <div class="pd-section-title">Deliverables</div>
+        <div class="pd-editable" data-field="deliverables" contenteditable="true" spellcheck="false">${deliverables ? escHtml(deliverables) : ''}</div>
+        ${hint}
+      </div>
+
+      <div class="pd-section">
+        <div class="pd-section-title">Investment</div>
+        <div class="pd-total-block">
+          <div class="pd-total-block-label">Total Investment</div>
+          <div class="pd-total-block-amount">${fmt(getTotal())}</div>
+        </div>
+      </div>
+
+      ${misc ? `
+      <div class="pd-section">
+        <div class="pd-section-title">Additional Notes</div>
+        <div class="pd-editable" data-field="misc" contenteditable="true" spellcheck="false">${escHtml(misc)}</div>
+        ${hint}
+      </div>` : ''}
+
+      <div class="pd-section">
+        <div class="pd-section-title">Next Steps</div>
+        <div class="pd-editable" data-field="nextsteps" contenteditable="true" spellcheck="false">To move forward, simply reply to this proposal or reach out directly. I'll follow up with a contract and invoice for a deposit to secure your project date.</div>
+        ${hint}
+      </div>
+
+      <div class="pd-footer" contenteditable="true" spellcheck="false" data-field="footer">Tina Dominguez &nbsp;&middot;&nbsp; TMD Creative &nbsp;&middot;&nbsp; [email] &nbsp;&middot;&nbsp; [phone] &nbsp;&middot;&nbsp; [website]</div>
+    `;
+  }
+
+  function buildProposalPlainText() {
+    const clientName  = document.getElementById('f-client').value.trim() || '—';
+    const projectName = document.getElementById('f-project').value.trim() || 'Untitled Project';
+    const startDate   = fmtDateInput(document.getElementById('f-startdate').value);
+    const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+
+    const getField = f => { const el = document.querySelector(`#proposalDoc [data-field="${f}"]`); return el ? el.innerText.trim() : ''; };
+    const introText        = getField('intro');
+    const objectivesText   = getField('objectives');
+    const scopeText        = getField('scope');
+    const deliverablesText = getField('deliverables');
+    const miscText         = getField('misc');
+    const nextStepsText    = getField('nextsteps');
+    const footerText       = getField('footer');
+
+    const SEP = '─'.repeat(42);
+    const L = [];
+
+    L.push('TMD CREATIVE');
+    L.push('VIDEO PRODUCTION PROPOSAL');
+    L.push('');
+    L.push(`Prepared for: ${clientName}`);
+    L.push(`Project: ${projectName}`);
+    L.push(`Date: ${today}`);
+    if (startDate) L.push(`Proposed start: ${startDate}`);
+    L.push('');
+    L.push(SEP);
+
+    if (introText)        { L.push(''); L.push('INTRODUCTION');     L.push(''); L.push(introText); }
+    if (objectivesText)   { L.push(''); L.push(SEP); L.push(''); L.push('OBJECTIVES');        L.push(''); L.push(objectivesText); }
+    if (scopeText)        { L.push(''); L.push(SEP); L.push(''); L.push('SCOPE OF WORK');     L.push(''); L.push(scopeText); }
+    if (deliverablesText) { L.push(''); L.push(SEP); L.push(''); L.push('DELIVERABLES');      L.push(''); L.push(deliverablesText); }
+
+    L.push(''); L.push(SEP);
+    L.push(''); L.push('INVESTMENT');
+    L.push('');
+    L.push(`Total Investment: ${fmt(getTotal())}`);
+
+    if (miscText)       { L.push(''); L.push(SEP); L.push(''); L.push('ADDITIONAL NOTES'); L.push(''); L.push(miscText); }
+    if (nextStepsText)  { L.push(''); L.push(SEP); L.push(''); L.push('NEXT STEPS');       L.push(''); L.push(nextStepsText); }
+
+    L.push(''); L.push(SEP);
+    L.push('');
+    L.push(footerText || 'Tina Dominguez  ·  TMD Creative');
+
+    return L.join('\n');
+  }
+
+  // init
+  renderEstimate();
+</script>
+</body>
+</html>
